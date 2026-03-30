@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Golf App</title>
+</head>
+<body>
+
+<h2>Register / Login</h2>
+
+<input id="email" placeholder="Email">
+<input id="password" placeholder="Password">
+
+<br><br>
+
+<button onclick="register()">Register</button>
+<button onclick="login()">Login</button>
+
+<h2>Dashboard</h2>
+
+<button onclick="addScore()">Add Score</button>
+<button onclick="getScores()">Show Scores</button>
+<button onclick="draw()">Run Draw</button>
+
+<ul id="scores"></ul>
+
+<script>
+
+let userId = null;
+
+// REGISTER
+async function register() {
+  const email = document.getElementById("email").value;
+  const password = document.getElementById("password").value;
+
+  if (!email || !password) {
+    alert("Please enter email and password");
+    return;
+  }
+
+  const res = await fetch("http://localhost:5000/register", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      email,
+      password
+    })
+  });
+
+  if (res.ok) {
+    alert("Registered successfully");
+  } else {
+    alert("Registration failed");
+  }
+}
+
+// LOGIN
+async function login() {
+  const res = await fetch("http://localhost:5000/login", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      email: document.getElementById("email").value,
+      password: document.getElementById("password").value
+    })
+  });
+
+  if (res.ok) {
+    const data = await res.json();
+    userId = data.userId;
+    alert("Login Success");
+  } else {
+    alert("Invalid credentials");
+  }
+}
+
+// ADD SCORE
+async function addScore() {
+  if (!userId) {
+    alert("Please login first");
+    return;
+  }
+
+  const score = prompt("Enter score (1-45)");
+  if (!score || isNaN(score)) return;
+
+  const res = await fetch("http://localhost:5000/add-score", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      userId,
+      score: Number(score)
+    })
+  });
+
+  if (res.ok) {
+    alert("Score Added");
+  } else {
+    const error = await res.text();
+    alert(error);
+  }
+}
+
+// GET SCORES
+async function getScores() {
+  if (!userId) {
+    alert("Please login first");
+    return;
+  }
+
+  const res = await fetch(`http://localhost:5000/scores/${userId}`);
+  const data = await res.json();
+
+  const list = document.getElementById("scores");
+  list.innerHTML = "";
+
+  data.forEach(s => {
+    const li = document.createElement("li");
+    li.textContent = `Score: ${s.score} (Date: ${new Date(s.date).toLocaleDateString()})`;
+    list.appendChild(li);
+  });
+}
+
+// DRAW
+async function draw() {
+  const res = await fetch("http://localhost:5000/draw");
+  const data = await res.json();
+
+  alert("Winning Number: " + data.winningNumber);
+}
+
+</script>
+
+</body>
+</html>
